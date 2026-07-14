@@ -5,7 +5,7 @@ abstract final class AppStrings {
       'Protected by PharmaChain Blockchain Technology';
 
   static const String scanQrCode = 'Scan QR Code';
-  static const String enterBatchManually = 'Enter batch number manually';
+  static const String enterBatchManually = 'Enter unit serial manually';
 
   static const String scanTitle = 'Scan QR Code';
   static const String scanInstruction =
@@ -69,8 +69,8 @@ abstract final class AppStrings {
 
   static const String settingsTitle = 'Settings';
 
-  static const String enterBatchNumber = 'Enter Batch Number';
-  static const String batchNumberHint = 'e.g. GSK-2024-001';
+  static const String enterBatchNumber = 'Enter Unit Serial';
+  static const String batchNumberHint = 'e.g. GSK-2024-001-UNIT00001';
   static const String verify = 'Verify';
   static const String cancel = 'Cancel';
 
@@ -80,4 +80,29 @@ abstract final class AppStrings {
   static const String unknownError = 'An unknown error occurred.';
   static const String scanError = 'Failed to scan QR code. Please try again.';
   static const String verifying = 'Verifying...';
+
+  // Recalled
+  static const String recalledTitle = 'BATCH RECALLED';
+  static const String recalledDescription =
+      'This product has been recalled. Do not use it.';
+  static const String recallReason = 'Recall Reason';
+  static const String recallType = 'Recall Type';
+  static const String recallTypeVoluntary =
+      'Voluntary Recall (initiated by manufacturer)';
+  static const String recallTypeMandatory =
+      'Mandatory Recall (ordered by regulator)';
+
+  // Expired
+  static const String expiredTitle = 'EXPIRED PRODUCT';
+  static const String expiredDescription =
+      'This product has passed its expiry date. Do not use it.';
+
+  // Duplicate scan warning
+  static const String duplicateScanTitle = 'POSSIBLE COPIED QR';
+  static const String duplicateScanDescription =
+      'This QR code has already been scanned. There may be a copied product in circulation.';
+
+  // Report submitted
+  static const String reportSubmitted = 'Report submitted. Thank you.';
+  static const String reportFailed = 'Failed to submit report. Please try again.';
 }

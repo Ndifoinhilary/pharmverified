@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -57,7 +58,7 @@ class BlockchainCard extends StatelessWidget {
                 ),
                 const SizedBox(height: AppDimensions.spaceSM),
                 GestureDetector(
-                  onTap: () {},
+                  onTap: () => launchUrl(Uri.parse(proof.explorerUrl)),
                   child: Row(
                     children: [
                       Text(

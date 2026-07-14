@@ -1,8 +1,7 @@
 abstract final class ApiEndpoints {
-  static const String baseUrl = 'https://api.pharmverified.com/v1';
+  static const String baseUrl = 'http://192.168.1.148:3001/api/v1';
 
-  static const String verifyQrCode = '/verify/qr';
-  static String verifyBatchNumber(String batch) => '/verify/batch/$batch';
-  static const String reportProduct = '/report';
-  static const String scanHistory = '/history';
+  static String verifyUnit(String unitSerial) =>
+      '/verify/${Uri.encodeComponent(unitSerial)}';
+  static const String reportProduct = '/verify/report';
 }

@@ -6,6 +6,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/router/app_router.dart';
+import '../../domain/entities/verification_result_entity.dart';
 import '../providers/verification_provider.dart';
 import '../providers/verification_state.dart';
 import 'package:go_router/go_router.dart';
@@ -27,9 +28,13 @@ class BatchNumberBottomSheet extends StatefulWidget {
       _BatchNumberBottomSheetState();
 }
 
+// Expected format: anything followed by -UNIT##### (5 digits)
+final _serialRe = RegExp(r'^.+-UNIT\d{5}$', caseSensitive: false);
+
 class _BatchNumberBottomSheetState extends State<BatchNumberBottomSheet> {
   final _controller = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  String? _inlineError;
 
   @override
   void dispose() {
@@ -38,27 +43,41 @@ class _BatchNumberBottomSheetState extends State<BatchNumberBottomSheet> {
   }
 
   Future<void> _onVerify() async {
+    setState(() => _inlineError = null);
     if (!_formKey.currentState!.validate()) return;
-    final batchNumber = _controller.text.trim();
+    final serial = _controller.text.trim().toUpperCase();
 
     final provider = context.read<VerificationProvider>();
-    await provider.verifyBatchNumber(batchNumber);
+    await provider.verifyBySerial(serial);
 
     if (!mounted) return;
-    Navigator.of(context).pop();
 
     final state = provider.state;
+
+    if (state.hasError) {
+      // Network / server / rate-limit — show inline so user stays in sheet
+      setState(() => _inlineError = state.errorMessage ?? AppStrings.unknownError);
+      return;
+    }
+
     if (state.hasResult) {
       final result = state.result!;
+
+      // Unit not in registry — show inline error, keep sheet open for retry
+      if (result.status == VerificationStatus.notFound) {
+        setState(() => _inlineError =
+            'No drug unit found with that serial number. '
+            'Please check the code printed on the packaging and try again.');
+        return;
+      }
+
+      // Valid result — close sheet and navigate
+      Navigator.of(context).pop();
       if (result.isGenuine) {
         context.push(AppRoutes.result, extra: result);
       } else {
         context.push(AppRoutes.warning, extra: result);
       }
-    } else if (state.hasError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.errorMessage ?? AppStrings.unknownError)),
-      );
     }
   }
 
@@ -103,7 +122,7 @@ class _BatchNumberBottomSheetState extends State<BatchNumberBottomSheet> {
             ),
             const SizedBox(height: AppDimensions.spaceSM),
             Text(
-              'Enter the batch number printed on the medicine packaging.',
+              'Enter the unit serial number printed below the QR code on the medicine packaging.',
               style: AppTextStyles.bodyMedium,
             ),
             const SizedBox(height: AppDimensions.spaceLG),
@@ -111,17 +130,36 @@ class _BatchNumberBottomSheetState extends State<BatchNumberBottomSheet> {
               controller: _controller,
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
+              onChanged: (_) => setState(() => _inlineError = null),
               decoration: const InputDecoration(
                 hintText: AppStrings.batchNumberHint,
                 prefixIcon: Icon(Icons.numbers_rounded),
               ),
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Please enter a batch number';
+                final v = value?.trim() ?? '';
+                if (v.isEmpty) return 'Please enter a unit serial number';
+                if (!_serialRe.hasMatch(v)) {
+                  return 'Format must be BATCHID-UNIT##### (e.g. GSK-2024-001-UNIT00001)';
                 }
                 return null;
               },
             ),
+            if (_inlineError != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.error_outline, size: 16, color: Colors.red),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _inlineError!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppDimensions.spaceLG),
             Consumer<VerificationProvider>(
               builder: (_, provider, __) {

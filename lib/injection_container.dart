@@ -6,6 +6,7 @@ import 'features/verification/data/repositories/verification_repository_impl.dar
 import 'features/verification/domain/repositories/verification_repository.dart';
 import 'features/verification/domain/usecases/verify_by_batch_number.dart';
 import 'features/verification/domain/usecases/verify_by_qr_code.dart';
+import 'features/verification/domain/usecases/submit_report_usecase.dart';
 import 'features/verification/presentation/providers/verification_provider.dart';
 
 class InjectionContainer {
@@ -15,18 +16,21 @@ class InjectionContainer {
   static late final VerificationRemoteDataSource _remoteDataSource;
   static late final VerificationRepository _repository;
   static late final VerifyByQrCodeUseCase _verifyByQrCode;
-  static late final VerifyByBatchNumberUseCase _verifyByBatchNumber;
+  static late final VerifyBySerialUseCase _verifyBySerial;
+  static late final SubmitReportUseCase _submitReport;
 
   static void init() {
     _dio = ApiClient.create();
     _remoteDataSource = VerificationRemoteDataSourceImpl(_dio);
     _repository = VerificationRepositoryImpl(_remoteDataSource);
     _verifyByQrCode = VerifyByQrCodeUseCase(_repository);
-    _verifyByBatchNumber = VerifyByBatchNumberUseCase(_repository);
+    _verifyBySerial = VerifyBySerialUseCase(_repository);
+    _submitReport = SubmitReportUseCase(_repository);
   }
 
   static VerificationProvider get verificationProvider => VerificationProvider(
         verifyByQrCode: _verifyByQrCode,
-        verifyByBatchNumber: _verifyByBatchNumber,
+        verifyBySerial: _verifyBySerial,
+        submitReport: _submitReport,
       );
 }

@@ -2,23 +2,23 @@ import 'package:equatable/equatable.dart';
 
 import 'medicine_entity.dart';
 
-enum VerificationStatus { genuine, counterfeit, unknown }
+enum VerificationStatus { genuine, recalled, expired, notFound }
 
 class BlockchainProofEntity extends Equatable {
-  final String transactionHash;
-  final String shortHash;
-  final String network;
-  final String proofUrl;
+  final String txSignature;
+  final String explorerUrl;
 
   const BlockchainProofEntity({
-    required this.transactionHash,
-    required this.shortHash,
-    required this.network,
-    required this.proofUrl,
+    required this.txSignature,
+    required this.explorerUrl,
   });
 
+  String get shortHash => txSignature.length > 16
+      ? '${txSignature.substring(0, 8)}...${txSignature.substring(txSignature.length - 8)}'
+      : txSignature;
+
   @override
-  List<Object?> get props => [transactionHash, shortHash, network, proofUrl];
+  List<Object?> get props => [txSignature, explorerUrl];
 }
 
 class VerificationResultEntity extends Equatable {
@@ -30,6 +30,16 @@ class VerificationResultEntity extends Equatable {
   final String? geoLocation;
   final String? registryStatus;
 
+  // Duplicate scan warning — status is still genuine
+  final String? warning;
+  final String? warningMessage;
+  final String? dispensedAt;
+  final String? dispensedAtOrg;
+
+  // Recalled
+  final String? recallReason;
+  final String? recallType;
+
   const VerificationResultEntity({
     required this.status,
     this.medicine,
@@ -38,10 +48,16 @@ class VerificationResultEntity extends Equatable {
     required this.timestamp,
     this.geoLocation,
     this.registryStatus,
+    this.warning,
+    this.warningMessage,
+    this.dispensedAt,
+    this.dispensedAtOrg,
+    this.recallReason,
+    this.recallType,
   });
 
   bool get isGenuine => status == VerificationStatus.genuine;
-  bool get isCounterfeit => status == VerificationStatus.counterfeit;
+  bool get isDuplicateScan => warning == 'DUPLICATE_SCAN';
 
   @override
   List<Object?> get props => [
@@ -52,5 +68,11 @@ class VerificationResultEntity extends Equatable {
         timestamp,
         geoLocation,
         registryStatus,
+        warning,
+        warningMessage,
+        dispensedAt,
+        dispensedAtOrg,
+        recallReason,
+        recallType,
       ];
 }

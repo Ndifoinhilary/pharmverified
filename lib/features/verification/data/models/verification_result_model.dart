@@ -3,20 +3,9 @@ import 'medicine_model.dart';
 
 class BlockchainProofModel extends BlockchainProofEntity {
   const BlockchainProofModel({
-    required super.transactionHash,
-    required super.shortHash,
-    required super.network,
-    required super.proofUrl,
+    required super.txSignature,
+    required super.explorerUrl,
   });
-
-  factory BlockchainProofModel.fromJson(Map<String, dynamic> json) {
-    return BlockchainProofModel(
-      transactionHash: json['transaction_hash'] as String,
-      shortHash: json['short_hash'] as String,
-      network: json['network'] as String,
-      proofUrl: json['proof_url'] as String,
-    );
-  }
 }
 
 class VerificationResultModel extends VerificationResultEntity {
@@ -28,30 +17,64 @@ class VerificationResultModel extends VerificationResultEntity {
     required super.timestamp,
     super.geoLocation,
     super.registryStatus,
+    super.warning,
+    super.warningMessage,
+    super.dispensedAt,
+    super.dispensedAtOrg,
+    super.recallReason,
+    super.recallType,
   });
 
-  factory VerificationResultModel.fromJson(Map<String, dynamic> json) {
+  factory VerificationResultModel.fromJson(
+    Map<String, dynamic> json, {
+    required String scannedValue,
+    required DateTime timestamp,
+    String? geoLocation,
+  }) {
     final statusStr = json['status'] as String;
     final status = switch (statusStr) {
       'genuine' => VerificationStatus.genuine,
-      'counterfeit' => VerificationStatus.counterfeit,
-      _ => VerificationStatus.unknown,
+      'recalled' => VerificationStatus.recalled,
+      'expired' => VerificationStatus.expired,
+      _ => VerificationStatus.notFound,
+    };
+
+    MedicineModel? medicine;
+    if (status != VerificationStatus.notFound) {
+      medicine = MedicineModel.fromJson(json);
+    }
+
+    BlockchainProofModel? blockchainProof;
+    final txSig = json['txSignature'] as String?;
+    final explorerUrl = json['explorerUrl'] as String?;
+    if (txSig != null && explorerUrl != null) {
+      blockchainProof = BlockchainProofModel(
+        txSignature: txSig,
+        explorerUrl: explorerUrl,
+      );
+    }
+
+    final registryStatus = switch (status) {
+      VerificationStatus.recalled => 'Recalled',
+      VerificationStatus.expired => 'Expired',
+      VerificationStatus.notFound => 'Entry Not Found',
+      _ => null,
     };
 
     return VerificationResultModel(
       status: status,
-      medicine: json['medicine'] != null
-          ? MedicineModel.fromJson(
-              json['medicine'] as Map<String, dynamic>)
-          : null,
-      blockchainProof: json['blockchain_proof'] != null
-          ? BlockchainProofModel.fromJson(
-              json['blockchain_proof'] as Map<String, dynamic>)
-          : null,
-      scannedBatch: json['scanned_batch'] as String,
-      timestamp: DateTime.parse(json['timestamp'] as String),
-      geoLocation: json['geo_location'] as String?,
-      registryStatus: json['registry_status'] as String?,
+      medicine: medicine,
+      blockchainProof: blockchainProof,
+      scannedBatch: scannedValue,
+      timestamp: timestamp,
+      geoLocation: geoLocation,
+      registryStatus: registryStatus,
+      warning: json['warning'] as String?,
+      warningMessage: json['warningMessage'] as String?,
+      dispensedAt: json['dispensedAt'] as String?,
+      dispensedAtOrg: json['dispensedAtOrg'] as String?,
+      recallReason: json['recallReason'] as String?,
+      recallType: json['recallType'] as String?,
     );
   }
 }

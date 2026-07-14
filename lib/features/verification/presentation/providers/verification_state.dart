@@ -6,11 +6,13 @@ class VerificationState {
   final VerificationLoadState loadState;
   final VerificationResultEntity? result;
   final String? errorMessage;
+  final String? rawQrString;
 
   const VerificationState({
     this.loadState = VerificationLoadState.idle,
     this.result,
     this.errorMessage,
+    this.rawQrString,
   });
 
   bool get isIdle => loadState == VerificationLoadState.idle;
@@ -23,11 +25,13 @@ class VerificationState {
     VerificationLoadState? loadState,
     VerificationResultEntity? result,
     String? errorMessage,
+    String? rawQrString,
   }) {
     return VerificationState(
       loadState: loadState ?? this.loadState,
       result: result ?? this.result,
       errorMessage: errorMessage ?? this.errorMessage,
+      rawQrString: rawQrString ?? this.rawQrString,
     );
   }
 

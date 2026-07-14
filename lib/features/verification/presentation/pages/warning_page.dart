@@ -20,6 +20,9 @@ class WarningPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isRecalled = result.status == VerificationStatus.recalled;
+    final isExpired = result.status == VerificationStatus.expired;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -39,19 +42,22 @@ class WarningPage extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _WarningHeader(),
+            _WarningHeader(result: result),
             Padding(
               padding: const EdgeInsets.all(AppDimensions.spaceMD),
               child: Column(
                 children: [
                   _VerificationDetailsCard(result: result),
                   const SizedBox(height: AppDimensions.spaceMD),
-                  const ImmediateStepsCard(),
+                  if (isRecalled && result.medicine != null)
+                    _RecallDetailsCard(result: result),
+                  if (!isRecalled && !isExpired)
+                    const ImmediateStepsCard(),
                   const SizedBox(height: AppDimensions.spaceLG),
                   AppPrimaryButton(
                     label: AppStrings.reportThisProduct,
                     icon: Icons.flag_rounded,
-                    onPressed: () {},
+                    onPressed: () => _submitReport(context),
                     backgroundColor: AppColors.error,
                   ),
                   const SizedBox(height: AppDimensions.spaceSM),
@@ -75,18 +81,58 @@ class WarningPage extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _submitReport(BuildContext context) async {
+    final provider = context.read<VerificationProvider>();
+    final success = await provider.submitCounterfeitReport();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? AppStrings.reportSubmitted : AppStrings.reportFailed,
+        ),
+      ),
+    );
+  }
 }
 
 class _WarningHeader extends StatelessWidget {
+  final VerificationResultEntity result;
+
+  const _WarningHeader({required this.result});
+
   @override
   Widget build(BuildContext context) {
+    final Color headerColor;
+    final IconData headerIcon;
+    final String title;
+    final String description;
+
+    switch (result.status) {
+      case VerificationStatus.recalled:
+        headerColor = AppColors.error;
+        headerIcon = Icons.block_rounded;
+        title = AppStrings.recalledTitle;
+        description = AppStrings.recalledDescription;
+      case VerificationStatus.expired:
+        headerColor = AppColors.neutral;
+        headerIcon = Icons.timer_off_rounded;
+        title = AppStrings.expiredTitle;
+        description = AppStrings.expiredDescription;
+      default:
+        headerColor = AppColors.warningHeader;
+        headerIcon = Icons.warning_amber_rounded;
+        title = AppStrings.warningTitle;
+        description = AppStrings.warningDescription;
+    }
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
         vertical: AppDimensions.spaceXL,
         horizontal: AppDimensions.horizontalPadding,
       ),
-      color: AppColors.warningHeader,
+      color: headerColor,
       child: Column(
         children: [
           Container(
@@ -96,21 +142,21 @@ class _WarningHeader extends StatelessWidget {
               color: AppColors.white.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.warning_amber_rounded,
+            child: Icon(
+              headerIcon,
               color: AppColors.white,
               size: AppDimensions.iconXL,
             ),
           ),
           const SizedBox(height: AppDimensions.spaceMD),
           Text(
-            AppStrings.warningTitle,
+            title,
             style: AppTextStyles.warningTitle,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppDimensions.spaceSM),
           Text(
-            AppStrings.warningDescription,
+            description,
             style: AppTextStyles.bodyMedium.copyWith(
               color: AppColors.white.withValues(alpha: 0.85),
             ),
@@ -160,6 +206,11 @@ class _VerificationDetailsCard extends StatelessWidget {
                 label: AppStrings.geoLocation,
                 value: result.geoLocation!,
               ),
+            if (result.medicine != null)
+              _DetailRow(
+                label: AppStrings.medicineName,
+                value: result.medicine!.medicineName,
+              ),
             _DetailRow(
               label: AppStrings.registryStatus,
               valueWidget: Row(
@@ -182,6 +233,49 @@ class _VerificationDetailsCard extends StatelessWidget {
               value: '',
               showDivider: false,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RecallDetailsCard extends StatelessWidget {
+  final VerificationResultEntity result;
+
+  const _RecallDetailsCard({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final recallTypeLabel = result.recallType == 'voluntary'
+        ? AppStrings.recallTypeVoluntary
+        : result.recallType == 'mandatory'
+            ? AppStrings.recallTypeMandatory
+            : result.recallType ?? '';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppDimensions.spaceMD),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Recall Information',
+              style: AppTextStyles.headlineSmall,
+            ),
+            const SizedBox(height: AppDimensions.spaceSM),
+            const Divider(),
+            if (result.recallReason != null)
+              _DetailRow(
+                label: AppStrings.recallReason,
+                value: result.recallReason!,
+              ),
+            if (result.recallType != null)
+              _DetailRow(
+                label: AppStrings.recallType,
+                value: recallTypeLabel,
+                showDivider: false,
+              ),
           ],
         ),
       ),

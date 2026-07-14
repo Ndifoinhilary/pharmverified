@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/utils/app_logger.dart';
 import '../providers/verification_provider.dart';
 import '../widgets/batch_number_bottom_sheet.dart';
 import '../widgets/qr_scan_overlay.dart';
@@ -29,6 +31,16 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _requestLocationPermission();
+  }
+
+  Future<void> _requestLocationPermission() async {
+    try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        await Geolocator.requestPermission();
+      }
+    } catch (_) {}
   }
 
   @override
@@ -53,27 +65,40 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
     final qrData = barcode?.rawValue;
     if (qrData == null) return;
 
+    log('[ScanPage] QR detected — starting verification');
     setState(() => _isProcessing = true);
     await _controller.stop();
 
     if (!mounted) return;
-    final provider = context.read<VerificationProvider>();
-    await provider.verifyQrCode(qrData);
 
-    if (!mounted) return;
-    final state = provider.state;
-    if (state.hasResult) {
-      final result = state.result!;
-      if (result.isGenuine) {
-        context.pushReplacement(AppRoutes.result, extra: result);
+    try {
+      final provider = context.read<VerificationProvider>();
+      await provider.verifyQrCode(qrData);
+
+      if (!mounted) return;
+      final state = provider.state;
+      if (state.hasResult) {
+        final result = state.result!;
+        if (result.isGenuine) {
+          context.pushReplacement(AppRoutes.result, extra: result);
+        } else {
+          context.pushReplacement(AppRoutes.warning, extra: result);
+        }
       } else {
-        context.pushReplacement(AppRoutes.warning, extra: result);
+        log('[ScanPage] Verification ended without result — error: ${state.errorMessage}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.errorMessage ?? AppStrings.scanError),
+          ),
+        );
+        setState(() => _isProcessing = false);
+        _controller.start();
       }
-    } else {
+    } catch (e, stack) {
+      log('[ScanPage] Unexpected error: $e\n$stack');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.errorMessage ?? AppStrings.scanError),
-        ),
+        const SnackBar(content: Text(AppStrings.scanError)),
       );
       setState(() => _isProcessing = false);
       _controller.start();

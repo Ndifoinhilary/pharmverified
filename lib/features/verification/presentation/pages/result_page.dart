@@ -46,7 +46,10 @@ class ResultPage extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            _GenuineHeader(),
+            if (result.isDuplicateScan)
+              _DuplicateScanBanner(result: result)
+            else
+              _GenuineHeader(),
             Padding(
               padding: const EdgeInsets.all(AppDimensions.spaceMD),
               child: Column(
@@ -67,7 +70,7 @@ class ResultPage extends StatelessWidget {
                   AppOutlinedButton(
                     label: AppStrings.reportProblem,
                     icon: Icons.flag_outlined,
-                    onPressed: () {},
+                    onPressed: () => _submitReport(context),
                   ),
                   const SizedBox(height: AppDimensions.spaceMD),
                 ],
@@ -78,6 +81,78 @@ class ResultPage extends StatelessWidget {
       ),
       bottomNavigationBar: const AppBottomNavBar(
         currentTab: BottomNavTab.scan,
+      ),
+    );
+  }
+
+  Future<void> _submitReport(BuildContext context) async {
+    final provider = context.read<VerificationProvider>();
+    final success = await provider.submitCounterfeitReport();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? AppStrings.reportSubmitted : AppStrings.reportFailed,
+        ),
+      ),
+    );
+  }
+}
+
+class _DuplicateScanBanner extends StatelessWidget {
+  final VerificationResultEntity result;
+
+  const _DuplicateScanBanner({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        vertical: AppDimensions.spaceXL,
+        horizontal: AppDimensions.horizontalPadding,
+      ),
+      color: AppColors.tertiary,
+      child: Column(
+        children: [
+          Container(
+            width: AppDimensions.logoSizeSM,
+            height: AppDimensions.logoSizeSM,
+            decoration: BoxDecoration(
+              color: AppColors.white.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              color: AppColors.white,
+              size: AppDimensions.iconXL,
+            ),
+          ),
+          const SizedBox(height: AppDimensions.spaceMD),
+          Text(
+            AppStrings.duplicateScanTitle,
+            style: AppTextStyles.warningTitle,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppDimensions.spaceSM),
+          Text(
+            result.warningMessage ?? AppStrings.duplicateScanDescription,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.white.withValues(alpha: 0.9),
+            ),
+            textAlign: TextAlign.center,
+          ),
+          if (result.dispensedAtOrg != null) ...[
+            const SizedBox(height: AppDimensions.spaceSM),
+            Text(
+              'Previously dispensed at: ${result.dispensedAtOrg}',
+              style: AppTextStyles.labelSmall.copyWith(
+                color: AppColors.white.withValues(alpha: 0.8),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ],
       ),
     );
   }

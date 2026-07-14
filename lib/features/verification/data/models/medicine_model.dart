@@ -14,26 +14,14 @@ class MedicineModel extends MedicineEntity {
 
   factory MedicineModel.fromJson(Map<String, dynamic> json) {
     return MedicineModel(
-      medicineName: json['medicine_name'] as String,
-      brand: json['brand'] as String,
-      batchNumber: json['batch_number'] as String,
-      manufacturer: json['manufacturer'] as String,
-      manufacturedDate: json['manufactured_date'] as String,
-      expiryDate: json['expiry_date'] as String,
-      supplyChainStatus: json['supply_chain_status'] as String,
-      supplyChainStatusDetail:
-          json['supply_chain_status_detail'] as String?,
+      medicineName: json['productName'] as String? ?? '',
+      brand: json['brand'] as String? ?? '',
+      batchNumber: json['batchId'] as String? ?? '',
+      manufacturer: json['manufacturer'] as String? ?? '',
+      manufacturedDate: json['manufactureDate'] as String? ?? '',
+      expiryDate: json['expiryDate'] as String? ?? '',
+      supplyChainStatus: json['supplyChainStatus'] as String? ?? '',
+      supplyChainStatusDetail: null,
     );
   }
-
-  Map<String, dynamic> toJson() => {
-        'medicine_name': medicineName,
-        'brand': brand,
-        'batch_number': batchNumber,
-        'manufacturer': manufacturer,
-        'manufactured_date': manufacturedDate,
-        'expiry_date': expiryDate,
-        'supply_chain_status': supplyChainStatus,
-        'supply_chain_status_detail': supplyChainStatusDetail,
-      };
 }

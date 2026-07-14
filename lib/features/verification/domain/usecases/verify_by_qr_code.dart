@@ -7,6 +7,16 @@ class VerifyByQrCodeUseCase {
 
   const VerifyByQrCodeUseCase(this._repository);
 
-  Future<Result<VerificationResultEntity>> call(String qrData) =>
-      _repository.verifyByQrCode(qrData);
+  Future<Result<VerificationResultEntity>> call({
+    required String unitSerial,
+    required String qrHash,
+    double? latitude,
+    double? longitude,
+  }) =>
+      _repository.verifyByQrCode(
+        unitSerial: unitSerial,
+        qrHash: qrHash,
+        latitude: latitude,
+        longitude: longitude,
+      );
 }
